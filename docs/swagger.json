@@ -1,0 +1,1324 @@
+{
+    "schemes": [
+        "http"
+    ],
+    "swagger": "2.0",
+    "info": {
+        "description": "商品库存管理系统API文档",
+        "title": "商品库存管理系统",
+        "contact": {},
+        "license": {
+            "name": "MIT",
+            "url": "https://opensource.org/licenses/MIT"
+        },
+        "version": "1.0"
+    },
+    "host": "localhost:8080",
+    "basePath": "/",
+    "paths": {
+        "/health": {
+            "get": {
+                "description": "用于本地部署场景下的存活探测，返回服务状态",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "系统"
+                ],
+                "summary": "健康检查",
+                "responses": {
+                    "200": {
+                        "description": "服务正常",
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                }
+            }
+        },
+        "/inventory": {
+            "get": {
+                "description": "获取所有商品的当前库存、成本与售价，支持关键词搜索",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "库存管理"
+                ],
+                "summary": "获取库存列表",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "搜索关键词",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "是否包含停用商品",
+                        "name": "include_disabled",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "获取成功",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/inventory/{product_id}": {
+            "get": {
+                "description": "根据商品ID获取指定商品的库存、成本与售价信息",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "库存管理"
+                ],
+                "summary": "获取商品库存信息",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "商品ID",
+                        "name": "product_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "获取成功",
+                        "schema": {
+                            "type": "object"
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "商品不存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/inventory/{product_id}/deduct": {
+            "post": {
+                "description": "手工扣减商品库存，用于记录上架出库操作。会校验库存是否充足，扣减成功后写入扣减记录和库存变动日志",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "库存管理"
+                ],
+                "summary": "手工扣减库存（上架出库）",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "商品ID",
+                        "name": "product_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "扣减信息",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.CreateStockDeductionBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "扣减成功",
+                        "schema": {
+                            "type": "object"
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误或库存不足",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "商品不存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/inventory/{product_id}/price": {
+            "put": {
+                "description": "修改指定商品的销售单价或成本参考价格",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "库存管理"
+                ],
+                "summary": "调整商品售价与成本价",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "商品ID",
+                        "name": "product_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "调价信息",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.UpdateInventoryPricesBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "调价成功"
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "商品不存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/products": {
+            "get": {
+                "description": "获取商品列表，支持关键词搜索和包含停用商品选项",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "商品管理"
+                ],
+                "summary": "获取商品列表",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "搜索关键词",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "是否包含停用商品",
+                        "name": "include_disabled",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "获取成功",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.Product"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "创建新的商品信息",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "商品管理"
+                ],
+                "summary": "创建商品",
+                "parameters": [
+                    {
+                        "description": "商品信息",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.CreateProductBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "创建成功，返回商品信息",
+                        "schema": {
+                            "$ref": "#/definitions/model.Product"
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "商品名称已存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/products/{id}": {
+            "get": {
+                "description": "根据商品ID获取商品的详细信息",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "商品管理"
+                ],
+                "summary": "获取商品详情",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "商品ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "获取成功",
+                        "schema": {
+                            "$ref": "#/definitions/model.Product"
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "商品不存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "description": "更新指定商品的详细信息",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "商品管理"
+                ],
+                "summary": "更新商品信息",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "商品ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "商品更新信息",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.UpdateProductBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "更新成功"
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "商品不存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "停用指定商品（软删除，设置状态为0）",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "商品管理"
+                ],
+                "summary": "停用商品",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "商品ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "停用成功"
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "商品不存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/purchases": {
+            "get": {
+                "description": "获取所有进货记录，支持按进货日期范围筛选",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "进货管理"
+                ],
+                "summary": "获取进货记录列表",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "起始日期（YYYY-MM-DD）",
+                        "name": "start_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "截止日期（YYYY-MM-DD）",
+                        "name": "end_date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "获取成功",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.PurchaseOrder"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误（如日期格式不正确）",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "手工录入进货单，录入后立即增加商品库存、按加权平均更新成本价，并写入库存变动日志（类型：purchase_in）",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "进货管理"
+                ],
+                "summary": "手工录入进货单",
+                "parameters": [
+                    {
+                        "description": "进货单信息",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.CreatePurchaseBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "录入成功，返回进货单信息",
+                        "schema": {
+                            "$ref": "#/definitions/model.PurchaseOrder"
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "商品或供货商不存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "进货单号已存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/sales": {
+            "get": {
+                "description": "获取出货或销售记录。当前阶段暂未实现，仅作为路由占位，后续将支持完整销售出库流程",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "出货管理（预留）"
+                ],
+                "summary": "获取出货/销售记录（预留）",
+                "responses": {
+                    "501": {
+                        "description": "暂未实现",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "手工录入出货单。当前阶段暂未实现，仅作为路由占位；预期逻辑为：插入销售记录 -\u003e 扣减库存 -\u003e 写入库存变动日志（类型：sale_out）",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "出货管理（预留）"
+                ],
+                "summary": "手工录入出货单（预留）",
+                "responses": {
+                    "501": {
+                        "description": "暂未实现",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/stock_logs": {
+            "get": {
+                "description": "获取所有库存变动流水记录，支持按商品ID、变动类型和时间范围筛选，不会触发任何库存变更",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "库存日志"
+                ],
+                "summary": "获取库存变动流水",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "商品ID",
+                        "name": "product_id",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "purchase_in",
+                            "shelf_out",
+                            "sale_out"
+                        ],
+                        "type": "string",
+                        "description": "变动类型",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "起始时间（RFC3339 或 YYYY-MM-DD）",
+                        "name": "start_time",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "结束时间（RFC3339 或 YYYY-MM-DD）",
+                        "name": "end_time",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "获取成功",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.StockLog"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误（如时间格式不正确）",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/suppliers": {
+            "get": {
+                "description": "获取供货商列表，支持包含停用供货商选项",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "供货商管理"
+                ],
+                "summary": "获取供货商列表",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "是否包含停用供货商",
+                        "name": "include_disabled",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "获取成功",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.Supplier"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "创建新的供货商信息",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "供货商管理"
+                ],
+                "summary": "创建供货商",
+                "parameters": [
+                    {
+                        "description": "供货商信息",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.CreateSupplierBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "创建成功，返回供货商信息",
+                        "schema": {
+                            "$ref": "#/definitions/model.Supplier"
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "供货商名称已存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/suppliers/{id}": {
+            "get": {
+                "description": "根据供货商ID获取供货商的详细信息",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "供货商管理"
+                ],
+                "summary": "获取供货商详情",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "供货商ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "获取成功",
+                        "schema": {
+                            "$ref": "#/definitions/model.Supplier"
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "供货商不存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "description": "更新指定供货商的详细信息",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "供货商管理"
+                ],
+                "summary": "更新供货商信息",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "供货商ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "供货商更新信息",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.UpdateSupplierBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "更新成功"
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "供货商不存在",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "handler.CreateProductBody": {
+            "type": "object",
+            "required": [
+                "min_unit",
+                "name",
+                "spec"
+            ],
+            "properties": {
+                "conversion_rate": {
+                    "description": "ConversionRate 为换算率：1 大单位 = ? 最小单位。",
+                    "type": "integer"
+                },
+                "large_unit": {
+                    "description": "LargeUnit 为大包装单位，可为空。",
+                    "type": "string"
+                },
+                "min_unit": {
+                    "description": "MinUnit 为最小单位。",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name 为商品名称。",
+                    "type": "string"
+                },
+                "shelf_life_days": {
+                    "description": "ShelfLifeDays 为保质期天数。",
+                    "type": "integer"
+                },
+                "spec": {
+                    "description": "Spec 为规格描述，例如 500ml*24。",
+                    "type": "string"
+                }
+            }
+        },
+        "handler.CreatePurchaseBody": {
+            "type": "object",
+            "required": [
+                "order_no",
+                "product_id",
+                "purchase_date",
+                "quantity",
+                "supplier_id",
+                "unit",
+                "unit_price"
+            ],
+            "properties": {
+                "expire_date": {
+                    "description": "ExpireDate 为过期日期（可选），格式为 YYYY-MM-DD。",
+                    "type": "string"
+                },
+                "operator": {
+                    "description": "Operator 为操作人；为空时允许通过界面/系统默认值补齐（当前不强制）。",
+                    "type": "string"
+                },
+                "order_no": {
+                    "description": "OrderNo 为进货单号，要求唯一，用于后续追溯进货批次。",
+                    "type": "string"
+                },
+                "product_id": {
+                    "description": "ProductID 为商品 ID。",
+                    "type": "integer"
+                },
+                "production_date": {
+                    "description": "ProductionDate 为生产日期（可选），格式为 YYYY-MM-DD。",
+                    "type": "string"
+                },
+                "purchase_date": {
+                    "description": "PurchaseDate 为进货日期，格式为 YYYY-MM-DD。",
+                    "type": "string"
+                },
+                "quantity": {
+                    "description": "Quantity 为进货数量，允许小数以支持称重商品。",
+                    "type": "number"
+                },
+                "remark": {
+                    "description": "Remark 为备注信息，例如：批次说明、运输情况等。",
+                    "type": "string"
+                },
+                "supplier_id": {
+                    "description": "SupplierID 为供货商 ID。",
+                    "type": "integer"
+                },
+                "total_amount": {
+                    "description": "TotalAmount 为进货总金额；为 0 时后端将按 Quantity*UnitPrice 自动计算。",
+                    "type": "number"
+                },
+                "unit": {
+                    "description": "Unit 为进货单位（例如：箱、瓶、公斤），用于记录业务事实；当前库存以最小单位统计。",
+                    "type": "string"
+                },
+                "unit_price": {
+                    "description": "UnitPrice 为进货单价。",
+                    "type": "number"
+                }
+            }
+        },
+        "handler.CreateStockDeductionBody": {
+            "type": "object",
+            "required": [
+                "deduct_date",
+                "quantity"
+            ],
+            "properties": {
+                "deduct_date": {
+                    "description": "DeductDate 为扣减日期，格式：2006-01-02。",
+                    "type": "string"
+                },
+                "operator": {
+                    "description": "Operator 为操作人。",
+                    "type": "string"
+                },
+                "quantity": {
+                    "description": "Quantity 为扣减数量。",
+                    "type": "number"
+                },
+                "remark": {
+                    "description": "Remark 为备注（批次、货架位置等）。",
+                    "type": "string"
+                }
+            }
+        },
+        "handler.CreateSupplierBody": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "address": {
+                    "description": "Address 为地址。",
+                    "type": "string"
+                },
+                "contact_person": {
+                    "description": "ContactPerson 为联系人。",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name 为供货商名称。",
+                    "type": "string"
+                },
+                "phone": {
+                    "description": "Phone 为联系电话。",
+                    "type": "string"
+                }
+            }
+        },
+        "handler.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "description": "Error 为面向前端/调用方的中文错误消息。",
+                    "type": "string"
+                }
+            }
+        },
+        "handler.UpdateInventoryPricesBody": {
+            "type": "object",
+            "properties": {
+                "cost_price": {
+                    "description": "CostPrice 为成本参考价，可选；不传表示不修改。",
+                    "type": "number"
+                },
+                "sell_price": {
+                    "description": "SellPrice 为销售价，可选；不传表示不修改。",
+                    "type": "number"
+                }
+            }
+        },
+        "handler.UpdateProductBody": {
+            "type": "object",
+            "required": [
+                "min_unit",
+                "name",
+                "spec"
+            ],
+            "properties": {
+                "conversion_rate": {
+                    "description": "ConversionRate 为换算率：1 大单位 = ? 最小单位。",
+                    "type": "integer"
+                },
+                "large_unit": {
+                    "description": "LargeUnit 为大包装单位，可为空。",
+                    "type": "string"
+                },
+                "min_unit": {
+                    "description": "MinUnit 为最小单位。",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name 为商品名称。",
+                    "type": "string"
+                },
+                "shelf_life_days": {
+                    "description": "ShelfLifeDays 为保质期天数。",
+                    "type": "integer"
+                },
+                "spec": {
+                    "description": "Spec 为规格描述。",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status 为商品状态：1 启用，0 停用。",
+                    "type": "integer"
+                }
+            }
+        },
+        "handler.UpdateSupplierBody": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "address": {
+                    "description": "Address 为地址。",
+                    "type": "string"
+                },
+                "contact_person": {
+                    "description": "ContactPerson 为联系人。",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name 为供货商名称。",
+                    "type": "string"
+                },
+                "phone": {
+                    "description": "Phone 为联系电话。",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status 为供货商状态：1 合作中，0 停止合作。",
+                    "type": "integer"
+                }
+            }
+        },
+        "model.Product": {
+            "type": "object",
+            "properties": {
+                "conversionRate": {
+                    "description": "ConversionRate 为换算率：1 大单位 = ? 最小单位。",
+                    "type": "integer"
+                },
+                "createTime": {
+                    "description": "CreateTime 为录入时间（创建时间）。",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID 为商品主键，自增。",
+                    "type": "integer"
+                },
+                "largeUnit": {
+                    "description": "LargeUnit 为大包装单位，可为空。",
+                    "type": "string"
+                },
+                "minUnit": {
+                    "description": "MinUnit 为最小单位（库存统计基本单位）。",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name 为商品名称。",
+                    "type": "string"
+                },
+                "shelfLifeDays": {
+                    "description": "ShelfLifeDays 为保质期天数，用于辅助计算过期日。",
+                    "type": "integer"
+                },
+                "spec": {
+                    "description": "Spec 为规格描述，例如 500ml*24。",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status 为状态：1 启用，0 停用。",
+                    "type": "integer"
+                }
+            }
+        },
+        "model.PurchaseOrder": {
+            "type": "object",
+            "properties": {
+                "createTime": {
+                    "description": "CreateTime 为操作时间（创建时间）。",
+                    "type": "string"
+                },
+                "expireDate": {
+                    "description": "ExpireDate 为过期日期，可为空。",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID 为进货记录主键，自增。",
+                    "type": "integer"
+                },
+                "orderNo": {
+                    "description": "OrderNo 为进货单号（唯一）。",
+                    "type": "string"
+                },
+                "productID": {
+                    "description": "ProductID 为商品 ID。",
+                    "type": "integer"
+                },
+                "productionDate": {
+                    "description": "ProductionDate 为生产日期，可为空。",
+                    "type": "string"
+                },
+                "purchaseDate": {
+                    "description": "PurchaseDate 为进货日期。",
+                    "type": "string"
+                },
+                "quantity": {
+                    "description": "Quantity 为进货数量，支持小数（称重类商品）。",
+                    "type": "number"
+                },
+                "remark": {
+                    "description": "Remark 为备注。",
+                    "type": "string"
+                },
+                "supplierID": {
+                    "description": "SupplierID 为供货商 ID。",
+                    "type": "integer"
+                },
+                "totalAmount": {
+                    "description": "TotalAmount 为进货总金额。",
+                    "type": "number"
+                },
+                "unit": {
+                    "description": "Unit 为进货单位（与商品单位体系相关，具体由业务录入）。",
+                    "type": "string"
+                },
+                "unitPrice": {
+                    "description": "UnitPrice 为进货单价。",
+                    "type": "number"
+                }
+            }
+        },
+        "model.StockLog": {
+            "type": "object",
+            "properties": {
+                "afterQty": {
+                    "description": "AfterQty 为变动后库存快照。",
+                    "type": "number"
+                },
+                "beforeQty": {
+                    "description": "BeforeQty 为变动前库存快照。",
+                    "type": "number"
+                },
+                "changeQty": {
+                    "description": "ChangeQty 为变动数量：入库为正数，出库为负数。",
+                    "type": "number"
+                },
+                "createTime": {
+                    "description": "CreateTime 为操作时间（创建时间）。",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID 为流水主键，自增。",
+                    "type": "integer"
+                },
+                "operator": {
+                    "description": "Operator 为操作人。",
+                    "type": "string"
+                },
+                "productID": {
+                    "description": "ProductID 为商品 ID。",
+                    "type": "integer"
+                },
+                "purchaseOrderID": {
+                    "description": "PurchaseOrderID 为关联进货批次（入库时填写，扣减时为空）。",
+                    "type": "integer"
+                },
+                "relatedNo": {
+                    "description": "RelatedNo 为关联业务单号：进货为进货单号；扣减为扣减记录 ID 字符串。",
+                    "type": "string"
+                },
+                "type": {
+                    "description": "Type 为变动类型：purchase_in（进货入库）、shelf_out（上架扣减）；sale_out 为预留。",
+                    "type": "string"
+                }
+            }
+        },
+        "model.Supplier": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "description": "Address 为地址。",
+                    "type": "string"
+                },
+                "contactPerson": {
+                    "description": "ContactPerson 为联系人。",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID 为供货商主键，自增。",
+                    "type": "integer"
+                },
+                "name": {
+                    "description": "Name 为供货商名称。",
+                    "type": "string"
+                },
+                "phone": {
+                    "description": "Phone 为联系电话。",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status 为状态：1 合作中，0 停止合作。",
+                    "type": "integer"
+                }
+            }
+        }
+    }
+}
