@@ -1,0 +1,84 @@
+name: Build and Release
+
+on:
+    release:
+        types: [ published ]
+
+permissions:
+    contents: write
+    id-token: write
+    attestations: write
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                include:
+                    -   goos: linux
+                        goarch: amd64
+                        suffix: linux-amd64
+                    -   goos: linux
+                        goarch: arm64
+                        suffix: linux-arm64
+                    -   goos: windows
+                        goarch: amd64
+                        suffix: windows-amd64.exe
+        steps:
+            -   uses: actions/checkout@v6
+
+            -   uses: actions/setup-node@v6
+                with:
+                    node-version: '22'
+                    cache: "npm"
+                    cache-dependency-path: web/package-lock.json
+
+            -   name: Install frontend dependencies
+                run: npm ci
+                working-directory: web
+
+            -   name: Build frontend
+                run: npm run build
+                working-directory: web
+
+            -   uses: actions/setup-go@v6
+                with:
+                    go-version: '1.26'
+                    cache: true
+
+            -   name: Build Go binary
+                env:
+                    GOOS: ${{ matrix.goos }}
+                    GOARCH: ${{ matrix.goarch }}
+                    CGO_ENABLED: '0'
+                run: |
+                    go build -tags embed -ldflags="-s -w" -o "producthub-${{ matrix.suffix }}" cmd/api/main.go
+
+            -   name: Upload artifact
+                uses: actions/upload-artifact@v7
+                with:
+                    name: producthub-${{ matrix.suffix }}
+                    path: producthub-${{ matrix.suffix }}
+
+    upload-to-release:
+        needs: build
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v6
+
+            -   uses: actions/download-artifact@v8
+                with:
+                    pattern: producthub-*
+                    merge-multiple: true
+                    path: artifacts/
+
+            -   name: Generate artifact attestation
+                uses: actions/attest@v4
+                with:
+                    subject-path: 'artifacts/producthub-*'
+
+            -   name: Upload artifacts to release
+                env:
+                    GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+                run: |
+                    gh release upload "${{ github.ref_name }}" artifacts/* --clobber
