@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0 (2026-06-16)
+
+
+### Features
+
+* **cmd:** 添加服务启动入口与前端 embed 机制 ([3344fb3](https://github.com/Dr-SummerFlower/producthub/commit/3344fb3a3e7876c0debac824687507be4961b8ae))
+* **config:** 添加应用配置管理模块 ([5bb4683](https://github.com/Dr-SummerFlower/producthub/commit/5bb4683f9fee591bf124a9436d29ce785579516d))
+* **handler:** 添加 HTTP 请求处理层 ([f1d7d1d](https://github.com/Dr-SummerFlower/producthub/commit/f1d7d1d5c4d8b5afa3cf3fb3941496afe503fc9d))
+* **logger:** 添加 ANSI 颜色日志输出模块 ([2207e4f](https://github.com/Dr-SummerFlower/producthub/commit/2207e4fe5ceb4a4bd3eb0a26a4a80eb52b0a29b8))
+* **middleware:** 添加请求日志与 Panic 恢复中间件 ([979137b](https://github.com/Dr-SummerFlower/producthub/commit/979137b4da9732e91d3edb7d801c6d44773ce690))
+* **model:** 添加数据模型定义 ([be9a732](https://github.com/Dr-SummerFlower/producthub/commit/be9a7329c531a851995b2637844e3d90e32ff733))
+* **repository:** 添加数据访问层 ([764c7a6](https://github.com/Dr-SummerFlower/producthub/commit/764c7a6fc0491e1bd3c7508bc9d4829e9f783965))
+* **service:** 添加核心业务逻辑层 ([c34d6b8](https://github.com/Dr-SummerFlower/producthub/commit/c34d6b887b85d6013df1ec62b8cd08c46d88dfd5))
+* **web:** 初始化 React 18 前端项目 ([bf815ef](https://github.com/Dr-SummerFlower/producthub/commit/bf815efd992b7c7039c7b797f67bb965b261289c))
+
 ## 1.0.0 (2026-06-15)
 
 
